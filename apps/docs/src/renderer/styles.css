@@ -13704,6 +13704,7 @@ body.docs-crop-active
 
   /* continuous-flow printing still delegates to Chromium auto-pagination; canvas page gaps don't take part */
   .page-gap,
+  .page-seam-overlays,
   .page-float-host {
     display: none !important;
   }
@@ -15774,6 +15775,28 @@ tr > .page-gap-cut {
 .page-cut-overlay::before {
   left: 0;
   width: 100%;
+}
+
+/* closing rules of a multi-cell row cut by a page break: its cells stop at the
+   page edge without a horizontal border, so the table reads as open there. The
+   cut has no layout height, so the rules ride a zero-height overlay and never
+   join the row's height */
+.page-seam-overlays {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.page-seam {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 0;
+  pointer-events: none;
+}
+
+.page-seam-rule {
+  position: absolute;
 }
 
 /* Word-style margin annotations: comment bubbles right of the paper + revision

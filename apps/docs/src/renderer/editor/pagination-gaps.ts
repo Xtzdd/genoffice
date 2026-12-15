@@ -981,6 +981,75 @@ export function syncCutOverlays(
 }
 
 /**
+ * Closing rules for a multi-cell row cut by a page break: its cells stop at the
+ * page edge with no horizontal border, so the table reads as open there. The cut
+ * carries no layout height (the previous page ends and the next one starts on the
+ * same line), so the rule rides a zero-height overlay on the page wrap and never
+ * joins the row's height. Anchors are measured here, after the gaps above have
+ * been committed to the layout.
+ */
+export function syncSeamOverlays(
+  wrap: HTMLElement,
+  anchors: readonly LineAnchor[],
+  zoomFactor: number,
+): void {
+  let layer = wrap.querySelector(':scope > .page-seam-overlays') as HTMLElement | null
+  if (anchors.length === 0) {
+    layer?.remove()
+    return
+  }
+  if (!layer) {
+    layer = document.createElement('div')
+    layer.className = 'page-seam-overlays'
+    wrap.appendChild(layer)
+  }
+  layer.textContent = ''
+  const wrapRect = wrap.getBoundingClientRect()
+  for (const a of anchors) {
+    const top = anchorTop(a)
+    if (top == null) continue
+    const anchorEl = a.node instanceof Element ? a.node : a.node.parentElement
+    const row = anchorEl?.closest('tr')
+    const table = row?.closest('table')
+    if (!row || !table) continue
+    const border = cutRuleBorder(row)
+    if (!border) continue
+    const rect = table.getBoundingClientRect()
+    const seam = document.createElement('div')
+    seam.className = 'page-seam'
+    seam.style.top = `${(top - wrapRect.top) / zoomFactor}px`
+    const rule = document.createElement('div')
+    rule.className = 'page-seam-rule'
+    // the rule is centred on the cut: one page ends and the next starts there
+    rule.style.top = `${-border.width / 2}px`
+    rule.style.left = `${(rect.left - wrapRect.left) / zoomFactor}px`
+    rule.style.width = `${rect.width / zoomFactor}px`
+    rule.style.height = `${border.width}px`
+    rule.style.background = border.color
+    seam.appendChild(rule)
+    layer.appendChild(seam)
+  }
+}
+
+/**
+ * Horizontal border of the row crossing a cut, as the table draws it; null when
+ * the row has none (borderless layout tables), so no seam rule is invented.
+ */
+function cutRuleBorder(row: Element): { width: number; color: string } | null {
+  for (const cell of Array.from(row.querySelectorAll('td, th'))) {
+    const st = getComputedStyle(cell)
+    for (const side of ['border-bottom', 'border-top']) {
+      const width = parseFloat(st.getPropertyValue(`${side}-width`))
+      const style = st.getPropertyValue(`${side}-style`)
+      if (!(width > 0)) continue
+      if (style === 'none' || style === 'hidden') continue
+      return { width, color: st.getPropertyValue(`${side}-color`) }
+    }
+  }
+  return null
+}
+
+/**
  * The nested-table row a page turn opens, when the turn falls between two of
  * its rows: the anchor's line is the row's first, and no content of the row
  * starts above it. Only rows of the nested view's own table qualify; a gap row

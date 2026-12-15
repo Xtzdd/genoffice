@@ -14,6 +14,7 @@ const SKIP_CLASSES = new Set([
   'page-gap-cut',
   'page-gap-table-fill',
   'page-cut-overlays',
+  'page-seam-overlays',
   'page-break-lead',
   'page-hf',
   'doc-sectbreak-label',

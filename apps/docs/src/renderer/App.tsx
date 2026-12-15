@@ -399,6 +399,7 @@ import {
   setRowFills,
   syncAnchorBands,
   syncCutOverlays,
+  syncSeamOverlays,
   syncNestedTableGaps,
   nestedRowAtCut,
   nestedRowSplit,
@@ -6620,6 +6621,7 @@ export function App() {
         // skips the same distance to start beside the last portion)
         const carryGaps = new Map<number, number>()
         const overlayCutAnchors: LineAnchor[] = []
+        const seamAnchors: LineAnchor[] = []
         const nestedGaps: NestedTableGap[] = []
         const overlayPages: number[] = []
         const carries: FlowCarry[] = []
@@ -7239,6 +7241,9 @@ export function App() {
               } else {
                 // multi-cell row: keep the zero-height dashed marker (no hfProps — it can't host header/footer strips)
                 gaps.push({ pos, kind: 'cut', page: k + 1, metrics })
+                // ...and close the table at the cut: the seam overlay measures its
+                // anchor after the gaps above are committed, not here
+                seamAnchors.push(anchor)
               }
               return
             }
@@ -7607,6 +7612,7 @@ export function App() {
         )
         stage('clampCells')
         syncCutOverlays((pm.closest('.page-wrap') as HTMLElement) ?? pm, overlayCutAnchors, factor)
+        syncSeamOverlays((pm.closest('.page-wrap') as HTMLElement) ?? pm, seamAnchors, factor)
         stage('cutOverlays')
         const draftLayer = draftBreaksRef.current
         if (draftLayer) {
@@ -14324,6 +14330,7 @@ export function App() {
             const wrap = document.querySelector('.editor-scroll .page-wrap')
             if (wrap) {
               syncCutOverlays(wrap as HTMLElement, [], 1)
+              syncSeamOverlays(wrap as HTMLElement, [], 1)
               syncPageBorders(wrap as HTMLElement, null, 1)
               syncLineNumbers(wrap as HTMLElement, wrap as HTMLElement, [], [], 1)
               syncColumnRules(wrap as HTMLElement, wrap as HTMLElement, [], [], 1)
